@@ -1,0 +1,48 @@
+# The Ten Rings' numbers. Change one, save, then type /tenrings reload in the game or the console: everything here
+# takes effect at once, the item's description too. Don't use /reload, it breaks plugins.
+#
+# Units: hearts (1 heart = 2 damage), blocks, seconds, percent (60 means 60%). Armor and Protection make the hearts
+# less, like with any weapon. A number that isn't allowed is ignored, and /tenrings reload says so.
+
+# true: swings hit every mob in front of you, also cows and villagers. false: only monsters, mobs that are after you,
+# and whatever you aim right at. Never your own pets or what you're riding. Other players are hit when the world
+# allows fighting them.
+hit-peaceful-mobs: true
+
+# The glow of the rings, as color codes.
+colors:
+  left-arm: '#4FA8FF'
+  right-arm: '#FFAA2B'
+
+# Left click: all the rings on your arms swing in front of you.
+melee:
+  hearts: 3
+  reach-blocks: 4
+  seconds-between-swings: 0.5
+  # How hard it knocks back. 0 is not at all, 1 is far.
+  knockback: 0.35
+
+# Right click: one ring flies out and comes back by itself.
+throw:
+  hearts: 3
+  range-blocks: 10
+  # How many can be out at the same time (at most 5).
+  rings-out: 3
+  blocks-per-second: 32
+  # At the end of a throw (a charged one too), rings hang in the air this long before they come back. They only hurt
+  # on the way out. Holding right click for the next throw calls them back early. 0: they come back at once.
+  seconds-in-the-air: 1
+  knockback: 0.3
+
+# Hold right click until it's charged, then let go: the five rings of your right arm fly together.
+charged-throw:
+  hearts: 5
+  range-blocks: 12
+  charge-seconds: 1
+  knockback: 0.7
+  # How fast you walk while you hold it.
+  walking-speed-percent: 60
+
+# The look is downloaded from the address a player joined with. Only set this (host:port) if the console says that it
+# doesn't load. Needs a restart, not /tenrings reload.
+public-address: ''

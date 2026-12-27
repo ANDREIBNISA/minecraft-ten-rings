@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- Draws the pack's models the way Minecraft 26.3 does. Open preview.html made by make-preview.js, not this file. -->
+<html><head><meta charset="utf-8"><title>Ten Rings preview</title>
+<style>body{margin:0;background:#27364f;color:#fff;font:14px sans-serif}#g{display:grid;grid-template-columns:repeat(3,420px)}figure{margin:0;position:relative}figcaption{position:absolute;left:8px;top:6px}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head>
+<body><div id="g"></div>
+<script>
+const PACK = /*PACK*/{};
+const NS = 'minecrafttenringsplugin', COLORS = {right: [0xFFAA2B, 0x4FA8FF], left: [0x4FA8FF, 0xFFAA2B]};
+const SHADE = {up: 1, down: .5, north: .8, south: .8, east: .6, west: .6}, deg = Math.PI / 180, M = () => new THREE.Matrix4();
+const move = (x, y, z) => M().makeTranslation(x, y, z), size = (x, y, z) => M().makeScale(x, y, z);
+const rX = a => M().makeRotationX(a * deg), rY = a => M().makeRotationY(a * deg), rZ = a => M().makeRotationZ(a * deg);
+const chain = (...m) => m.reduce((a, b) => a.multiply(b), M());
+const pictures = {};
+for (const [f, d] of Object.entries(PACK)) if (f.endsWith('.png')) { const t = new THREE.TextureLoader().load(d);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; pictures[f] = t; }
+function read(name) { const m = {...PACK[`assets/${NS}/models/item/${name}.json`]};
+  if (m.parent) { const p = read(m.parent.split('/')[1]); return {...p, ...m, display: {...p.display, ...m.display}}; } return m; }
+function corners(side, [a, b, c], [x, y, z]) { return {north: [[x, y, c], [a, y, c], [x, b, c], [a, b, c]], south: [[a, y, z], [x, y, z], [a, b, z], [x, b, z]],
+  east: [[x, y, z], [x, y, c], [x, b, z], [x, b, c]], west: [[a, y, c], [a, y, z], [a, b, c], [a, b, z]], up: [[a, y, c], [x, y, c], [a, y, z], [x, y, z]], down: [[a, b, z], [x, b, z], [a, b, c], [x, b, c]]}[side]; }
+function quad(c, uv, map, color) { const g = new THREE.BufferGeometry(), [u, v, w, h] = uv.map(n => n / 16);
+  g.setAttribute('position', new THREE.Float32BufferAttribute([c[0], c[2], c[1], c[1], c[2], c[3]].flat(), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([[u, v], [u, h], [w, v], [w, v], [u, h], [w, h]].flatMap(([p, q]) => [p, 1 - q]), 2));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({map, color})); }
+// The model with one of its display positions, `before` it all; `arm` picks the colors.
+function item(name, context, arm, before = M()) {
+  const m = read(name), g = new THREE.Group(), d = {rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1], ...(m.display || {})[context]};
+  // The left hand's numbers are mirrored by the game.
+  const L = /left/.test(context) ? -1 : 1, [a, b, c] = d.rotation, [x, y, z] = d.translation;
+  for (const e of m.elements) { const part = new THREE.Group();
+    for (const [side, f] of Object.entries(e.faces)) { const s = e.light_emission ? 1 : SHADE[side];
+      const col = new THREE.Color(f.tintindex === undefined ? 0xffffff : COLORS[arm][f.tintindex]).multiplyScalar(s);
+      part.add(quad(corners(side, e.from, e.to), f.uv, pictures[`assets/${NS}/textures/${m.textures[f.texture.slice(1)].split(':')[1]}.png`], col)); }
+    if (e.rotation) { const o = e.rotation.origin; part.applyMatrix4(chain(move(...o), {x: rX, y: rY, z: rZ}[e.rotation.axis](e.rotation.angle), move(...o.map(v => -v)))); }
+    g.add(part); }
+  g.applyMatrix4(chain(before, move(L * x, y, z), rX(a), rY(L * b), rZ(L * c), size(...d.scale), move(-8, -8, -8)));
+  return g;
+}
+const flat = c => ({up: 1, down: .5, front: .8, side: .6, c});
+function cube(x, y, z, w, h, d, color, face) { const mats = [.6, .6, 1, .5, .8, .8].map((s, i) => new THREE.MeshBasicMaterial({color: new THREE.Color(i === 4 && face || color).multiplyScalar(s)}));
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); b.position.set(x + w / 2, y + h / 2, z + d / 2); return b; }
+// A player facing +z, in pixels. The arms turn at the shoulder; entity space becomes this one by (x, 24 - y, -z).
+function player(rightTurn, leftTurn, n) {
+  const p = new THREE.Group(), E = M().set(1, 0, 0, 0, 0, -1, 0, 24, 0, 0, -1, 0, 0, 0, 0, 1);
+  p.add(cube(-4, 24, -4, 8, 8, 8, 0x2b1e12, 0xc08a68), cube(-4, 12, -2, 8, 12, 4, 0xa32d2d), cube(-4, 0, -2, 4, 12, 4, 0x30333b), cube(0, 0, -2, 4, 12, 4, 0x2b2e35));
+  for (const [left, turn] of [[false, rightTurn], [true, leftTurn]]) { const arm = new THREE.Group(), s = left ? 1 : -1;
+    arm.add(cube(left ? 4 : -8, 17, -2, 4, 7, 4, 0x7f2020), cube(left ? 4 : -8, 12, -2, 4, 5, 4, 0xc98f6b));
+    if (n) arm.add(item(`arm_${n}`, left ? 'thirdperson_lefthand' : 'thirdperson_righthand', left ? 'left' : 'right',
+      chain(E.clone(), move(s * 5, 2, 0), rX(-90), rY(180), move(left ? -1 : 1, 2, -10))));
+    arm.applyMatrix4(chain(move(s * 5, 22, 0), rX(turn), move(-s * 5, -22, 0))); p.add(arm); }
+  return p;
+}
+function view(label, things, {own, yaw = -.6, pitch = .1, dist = 78, y = 19, h = 330} = {}) {
+  const f = document.createElement('figure'), R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); R.setSize(420, h); f.append(R.domElement);
+  const c = document.createElement('figcaption'); c.textContent = label; f.append(c); g.append(f);
+  const S = new THREE.Scene(); S.background = new THREE.Color(0x27364f); S.add(...things);
+  const cam = new THREE.PerspectiveCamera(own ? 70 : 40, 420 / h, own ? .05 : 1, 1000);
+  if (!own) { cam.position.set(dist * Math.sin(yaw) * Math.cos(pitch), y + dist * Math.sin(pitch), dist * Math.cos(yaw) * Math.cos(pitch)); cam.lookAt(0, y, 0); }
+  return () => R.render(S, cam);
+}
+const hand = left => chain(move(left ? -.56 : .56, -.52, -.72));
+const px = size(1 / 16, 1 / 16, 1 / 16);
+const idle = (n, m) => [item(`own_${n}`, 'firstperson_righthand', 'right', chain(hand(), px.clone())), item(`own_${m}`, 'firstperson_lefthand', 'left', chain(hand(true), px.clone()))];
+// How Minecraft moves the hand while a trident throw is held; `t` in ticks.
+const holding = (n, t) => { const w = Math.min(1, t / 10); return [item(`wind_${n}`, 'firstperson_righthand', 'right', chain(hand(), move(-.5, .7, .1), rX(-55), rY(35.3), rZ(-9.785), move(0, 0, w * .2), size(1, 1, 1 + w * .2), rY(-45), px.clone())), idle(5, 5)[1]]; };
+const cross = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(.02, .02), new THREE.MeshBasicMaterial({color: 0xffffff})); m.position.z = -1; return m; };
+const draw = [
+  view('Your view: ten rings', [...idle(5, 5), cross()], {own: 1}), view('Your view: winding up', [...holding(5, 10), cross()], {own: 1}), view('Your view: 5 thrown', [...idle(0, 5), cross()], {own: 1}),
+  view('Standing', [player(0, 0, 5)]), view('Winding up', [player(-180, 0, 5)], {y: 22, dist: 90}), view('Winding up, from behind', [player(-180, 0, 5)], {yaw: 2.6, y: 22, dist: 90}),
+  view('A flying ring', [item('ring', 'none', 'right')], {dist: 34, y: 0, yaw: .6, pitch: .25}), view('Inventory icon', [item('icon', 'gui', 'right')], {dist: 28, y: 0, yaw: 0, pitch: 0}), view('Two rings left', [player(-25, 10, 2)], {yaw: -1.1, dist: 60}),
+];
+setTimeout(() => { draw.forEach(d => d()); document.title = 'ready'; }, 400);
+</script></body></html>

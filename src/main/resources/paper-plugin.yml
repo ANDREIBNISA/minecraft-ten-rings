@@ -1,0 +1,10 @@
+name: MinecraftTenRingsPlugin
+version: '${version}'
+main: com.example.minecrafttenringsplugin.MinecraftTenRingsPlugin
+bootstrapper: com.example.minecrafttenringsplugin.TenRingsBootstrap
+api-version: '26.3'
+description: The Ten Rings, a weapon worn on both arms, handed out by ops.
+permissions:
+  minecrafttenringsplugin.give:
+    description: Give out the Ten Rings and reload their numbers with /tenrings.
+    default: op
